@@ -167,7 +167,7 @@ function CheckersBoardWidget:paintTo(bb, x, y)
     end
 
     -- Thick outer border, drawn inside the widget.
-    local thick = math.max(2, math.floor(cell * 0.06))
+    local thick = self:lineWidth(math.max(2, math.floor(cell * 0.06)))
     drawLine(bb, x, y, thick, self.dimen.h, C_BORDER)
     drawLine(bb, x + self.dimen.w - thick, y, thick, self.dimen.h, C_BORDER)
     drawLine(bb, x, y, self.dimen.w, thick, C_BORDER)
