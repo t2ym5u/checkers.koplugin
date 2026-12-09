@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 Releases before 1.2.0 were made by the original author (kbarni); this
 repository is a fork of https://github.com/kbarni/checkers.koplugin.
 
+## [1.5.2] - 2026-12-09
+
+### Changed
+- Picks up game-common 1.26.0: countdowns and timers measure fractions of a
+  second (a round ends on time), and in the board zoom several short drags
+  add up.
+
 ## [1.5.1] - 2026-12-09
 
 ### Changed
