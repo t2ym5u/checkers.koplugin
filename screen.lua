@@ -109,6 +109,10 @@ function CheckersScreen:buildLayout()
             { text = self:_diffLabel(),      callback = function() self:openDifficultyMenu() end },
             { text = self:_playersLabel(),   callback = function() self:openPlayersMenu() end },
         }
+        -- Only on the human's turn against the AI, right after "New game".
+        if self:canSuggest() then
+            table.insert(items, 2, { text = _("Suggest a move"), callback = function() self:onSuggest() end })
+        end
         if self:_players() == 1 then
             items[#items + 1] = { text = self:_colorLabel(),
                                   callback = function() self:openColorMenu() end }
@@ -197,11 +201,13 @@ local function toSet(moves)
 end
 
 function CheckersScreen:_highlight()
-    if self.ai_pending or self:_isAITurn() or not self.selected then return {} end
-    return {
-        selected = self.selected,
-        targets  = toSet(self.game:get_moves_for_piece(self.selected)),
-    }
+    if self.ai_pending or self:_isAITurn() then return {} end
+    local hl = { suggestion = self.suggestion }
+    if self.selected then
+        hl.selected = self.selected
+        hl.targets  = toSet(self.game:get_moves_for_piece(self.selected))
+    end
+    return hl
 end
 
 -- ---------------------------------------------------------------------------
@@ -264,6 +270,7 @@ end
 function CheckersScreen:_play(from, to)
     local game = self.game
     if not game:move(from, to) then return end
+    self:clearSuggestion()
     if game:is_mid_jump() then
         -- Same turn: the piece stays selected for its next jump.
         self.selected = game:get_mid_jump_piece_pos()
@@ -314,6 +321,51 @@ function CheckersScreen:triggerAI()
 end
 
 -- ---------------------------------------------------------------------------
+-- Suggest a move (1-player mode, on the human's turn)
+--
+-- The engine searches for the human's side at the Hard level (which has no
+-- noise), so a suggestion never takes longer than the AI's own Hard move.
+-- Deferred like the AI's move; the board frames the piece and the square it
+-- should go to without playing it (one jump at a time in a multi-jump), and
+-- the next move, undo, new game or change of players clears it. Selecting a
+-- piece keeps it.
+-- ---------------------------------------------------------------------------
+
+function CheckersScreen:canSuggest()
+    return self:_players() == 1 and not self.game:is_over()
+        and not self.ai_pending and not self:_isAITurn()
+end
+
+-- Drops the mark and any suggestion still being worked out.
+function CheckersScreen:clearSuggestion()
+    self._suggest_seq = (self._suggest_seq or 0) + 1
+    self.suggestion = nil
+end
+
+function CheckersScreen:onSuggest()
+    if not self:canSuggest() then return end
+    self:clearSuggestion()
+    local seq = self._suggest_seq
+    self:updateStatus(_("Thinking…"))
+    self:schedule(0.05, function()
+        if seq == self._suggest_seq then self:showSuggestion() end
+    end)
+end
+
+-- { from = pos, to = pos }: one step of the best move.
+function CheckersScreen:findSuggestion()
+    local level = CheckersAI.LEVELS.hard
+    local m = CheckersAI.best_move(self.game, level.depth, level.budget, { noise = 0 })
+    return m and { from = m[1], to = m[2] }
+end
+
+function CheckersScreen:showSuggestion()
+    local move = self:canSuggest() and self:findSuggestion()
+    if move then self.suggestion = move end
+    self:updateStatus()
+end
+
+-- ---------------------------------------------------------------------------
 -- Undo / new game
 -- ---------------------------------------------------------------------------
 
@@ -326,6 +378,8 @@ function CheckersScreen:onUndo()
         self:updateStatus(_("Nothing to undo."))
         return
     end
+    self:cancelScheduled()  -- a suggestion being worked out was for the undone position
+    self:clearSuggestion()
     game:undo()
     if self:_players() == 1 then
         while game:whose_turn() ~= self:_humanSide() and game:can_undo() do
@@ -341,6 +395,7 @@ end
 
 function CheckersScreen:onNewGame()
     self:cancelScheduled()  -- an AI move still pending belongs to the old game
+    self:clearSuggestion()
     self.ai_pending = false
     self.game = CheckersGame.new()
     self.selected = nil
@@ -384,6 +439,8 @@ function CheckersScreen:_actionText()
 end
 
 function CheckersScreen:updateStatus(msg)
+    -- Any move clears the suggestion first, so this lasts until the next one.
+    if not msg and self.suggestion then msg = _("Suggested move highlighted") end
     local status
     if msg then
         status = msg
@@ -418,6 +475,7 @@ end
 
 -- The board turns when the human's side changes; the game goes on.
 function CheckersScreen:_settingsChanged()
+    self:clearSuggestion()
     self.selected = nil
     self.board_widget.flipped = self:_flipped()
     self.board_widget:refresh()

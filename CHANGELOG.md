@@ -4,6 +4,21 @@ All notable changes to this project will be documented in this file.
 Releases before 1.2.0 were made by the original author (kbarni); this
 repository is a fork of https://github.com/kbarni/checkers.koplugin.
 
+## [1.5.0] - 2026-12-09
+
+### Added
+- "Suggest a move" in the menu, against the computer on your turn: the
+  engine looks for your best move at the Hard level (within its own Hard
+  time budget) and frames the piece and the square it should go to, without
+  playing it (one jump at a time in a multi-jump). The next move, undo or
+  new game clears it.
+
+### Changed
+- Picks up game-common 1.24.0: the shared Display setting (larger text,
+  thicker grid lines, landscape controls on the left), Records and Daily
+  Challenge solves, board zoom where cells are small.
+
+
 ## [1.4.8] - 2026-12-09
 
 ### Changed

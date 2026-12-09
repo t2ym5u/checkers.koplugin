@@ -25,4 +25,7 @@ return {
     ["Play as: %1"]                   = { fr = "Vous jouez : %1", es = "Juegas con: %1", de = "Du spielst: %1" },
     ["Black (plays first)"]           = { fr = "Noirs (joue en premier)", es = "Negras (juega primero)", de = "Schwarz (zieht zuerst)" },
     ["White (plays second)"]          = { fr = "Blancs (joue en second)", es = "Blancas (juega segundo)", de = "Weiß (zieht als Zweiter)" },
+    ["Suggest a move"] = { fr = "Suggérer un coup", es = "Sugerir una jugada", de = "Zug vorschlagen" },
+    ["Thinking…"] = { fr = "Réflexion…", es = "Pensando…", de = "Denke nach…" },
+    ["Suggested move highlighted"] = { fr = "Coup suggéré en surbrillance", es = "Jugada sugerida resaltada", de = "Vorgeschlagener Zug hervorgehoben" },
 }

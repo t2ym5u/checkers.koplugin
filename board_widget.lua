@@ -5,6 +5,7 @@
 -- greys as Chess, flat round pieces (white with a black rim, or black), a
 -- crown on kings. The selected piece is ringed and the squares it can reach
 -- carry a dot; the squares the last move went through are shaded lighter.
+-- A suggested move ("Suggest a move") frames its two squares.
 -- `flipped` turns the board so White sits at the bottom.
 -- ---------------------------------------------------------------------------
 
@@ -36,7 +37,8 @@ local CheckersBoardWidget = GridWidgetBase:extend{
     board        = nil,    -- CheckersGame
     size_ratio   = 0.82,
     flipped      = false,  -- true: White at the bottom
-    highlight    = nil,    -- function() -> { selected = pos, targets = set }
+    highlight    = nil,    -- function() -> { selected = pos, targets = set,
+                           --               suggestion = { from = pos, to = pos } }
     onCellAction = nil,    -- function(pos)
 }
 
@@ -117,6 +119,7 @@ function CheckersBoardWidget:paintTo(bb, x, y)
     local cell = math.min(cw, ch)
     local hl = self.highlight and self.highlight() or {}
     local targets = hl.targets or {}
+    local sug = hl.suggestion
 
     local last = {}
     for _, pos in ipairs(game.last_path or {}) do last[pos] = true end
@@ -150,6 +153,14 @@ function CheckersBoardWidget:paintTo(bb, x, y)
                     local dr = math.max(4, math.floor(cell * 0.15))
                     bb:paintCircle(cx, cy, dr, C_PAPER)
                     bb:paintCircle(cx, cy, dr, C_INK, ring)
+                end
+                if sug and (sug.from == pos or sug.to == pos) then
+                    -- A thick frame inside the square, clear of the piece.
+                    local t = math.max(2, math.floor(cell * 0.07))
+                    bb:paintRect(cx0,           cy0,           cew, t,   C_INK)
+                    bb:paintRect(cx0,           cy0 + ceh - t, cew, t,   C_INK)
+                    bb:paintRect(cx0,           cy0,           t,   ceh, C_INK)
+                    bb:paintRect(cx0 + cew - t, cy0,           t,   ceh, C_INK)
                 end
             end
         end
